@@ -60,3 +60,17 @@ class AuthActions:
 @pytest.fixture
 def auth(client):
     return AuthActions(client)
+
+
+@pytest.fixture
+def many_posts(app):
+    """Fill the database with 12 posts (13 in total), each one minute newer."""
+    with app.app_context():
+        db = get_db()
+        for n in range(1, 13):
+            db.execute(
+                "INSERT INTO post (title, body, author_id, created)"
+                " VALUES (?, ?, 1, ?)",
+                (f"post {n:02d}", "body", f"2019-01-01 00:{n:02d}:00"),
+            )
+        db.commit()

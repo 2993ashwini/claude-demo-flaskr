@@ -48,7 +48,7 @@ def init_db_command():
 
 @click.command("seed-db")
 def seed_db_command():
-    """Add two demo users and a few posts to the database."""
+    """Add two demo users, thirteen posts, and some comments and likes."""
     db = get_db()
     users = (("alice", "alice123"), ("bob", "bob123"))
     for username, password in users:
@@ -64,11 +64,48 @@ def seed_db_command():
         ("Hello from Alice", "My first post on Flaskr.", "alice"),
         ("Weekend plans", "Practising two pointers and sliding window.", "alice"),
         ("Bob's reading list", "Designing Data-Intensive Applications.", "bob"),
+        ("Why I like hash maps", "Constant-time lookups change everything.", "bob"),
+        ("Big-O in plain words", "How the work grows with the input.", "alice"),
+        ("Two Sum, three ways", "Brute force, sort, then a map.", "bob"),
+        ("Sliding window notes", "Grow on the right, shrink on the left.", "alice"),
+        ("Asking better questions", "Clarify before you code.", "bob"),
+        ("Mock interview notes", "Think aloud, state the complexity.", "alice"),
+        ("A bug I fixed today", "The test told me where to look.", "bob"),
+        ("Reading code first", "Understand before you change.", "alice"),
+        ("Why I write tests", "They let me change code without fear.", "alice"),
+        ("Small pull requests", "Easy to review, easy to revert.", "bob"),
     )
-    for title, body, author in posts:
+    post_ids = {}
+    for n, (title, body, author) in enumerate(posts):
+        cur = db.execute(
+            "INSERT INTO post (title, body, author_id, created)"
+            " VALUES (?, ?, ?, datetime('now', ?))",
+            (title, body, ids[author], f"-{len(posts) - n} hours"),
+        )
+        post_ids[title] = cur.lastrowid
+    comments = (
+        ("Small pull requests", "alice", "This saved my last review."),
+        ("Small pull requests", "bob", "Glad it helped."),
+        ("Small pull requests", "alice", "Sharing with my team."),
+        ("Why I write tests", "bob", "Same here."),
+        ("Why I write tests", "alice", "Thanks Bob."),
+        ("Mock interview notes", "bob", "Useful list."),
+        ("Mock interview notes", "alice", "More to come."),
+    )
+    for title, who, body in comments:
         db.execute(
-            "INSERT INTO post (title, body, author_id) VALUES (?, ?, ?)",
-            (title, body, ids[author]),
+            "INSERT INTO comment (post_id, author_id, body) VALUES (?, ?, ?)",
+            (post_ids[title], ids[who], body),
+        )
+    likes = (
+        ("Small pull requests", "alice"), ("Small pull requests", "bob"),
+        ("Reading code first", "alice"), ("Reading code first", "bob"),
+        ("Mock interview notes", "bob"),
+    )
+    for title, who in likes:
+        db.execute(
+            "INSERT OR IGNORE INTO post_like (post_id, user_id) VALUES (?, ?)",
+            (post_ids[title], ids[who]),
         )
     db.commit()
     click.echo("Added demo users alice / alice123 and bob / bob123.")

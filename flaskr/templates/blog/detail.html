@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block header %}
+  <h1>{% block title %}{{ post['title'] }}{% endblock %}</h1>
+{% endblock %}
+
+{% block content %}
+  <article class="post">
+    <div class="about">by {{ post['username'] }} on {{ post['created'].strftime('%Y-%m-%d') }}</div>
+    <p class="body">{{ post['body'] }}</p>
+    <div class="about">{{ post['like_count'] }} likes &middot; {{ post['comment_count'] }} comments</div>
+  </article>
+  <hr>
+  {% for c in comments %}
+    <div class="comment">
+      <div class="about">{{ c['username'] }}</div>
+      <p class="body">{{ c['body'] }}</p>
+    </div>
+  {% else %}
+    <p class="about">No comments yet.</p>
+  {% endfor %}
+  {% if g.user %}
+    <form method="post" action="{{ url_for('blog.comment', id=post['id']) }}">
+      <label for="body">Add a comment</label>
+      <textarea name="body" id="body"></textarea>
+      <input type="submit" value="Comment">
+    </form>
+  {% endif %}
+{% endblock %}
