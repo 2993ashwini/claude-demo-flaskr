@@ -62,7 +62,7 @@ def seed_db_command():
     }
     posts = (
         ("Hello from Alice", "My first post on Flaskr.", "alice"),
-        ("Weekend plans", "Practising two pointers and sliding window.", "alice"),
+        ("Practice plans", "Practising two pointers and sliding window.", "alice"),
         ("Bob's reading list", "Designing Data-Intensive Applications.", "bob"),
         ("Why I like hash maps", "Constant-time lookups change everything.", "bob"),
         ("Big-O in plain words", "How the work grows with the input.", "alice"),
