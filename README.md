@@ -2,7 +2,7 @@
 
 Flaskr is a small blog built with Python and Flask. People can register, log in, write posts, edit or delete their own posts, like posts, and comment on them. The home page is paginated. It is the project we use for the live debugging session with Claude Code: **two bugs to fix and two features to add**.
 
-The app is about 530 lines of Python in six files, with a test suite next to it, so you can skim all of it in a few minutes.
+The app is about 550 lines of Python in six files, with a test suite next to it, so you can skim all of it in a few minutes.
 
 ## What the app does
 
