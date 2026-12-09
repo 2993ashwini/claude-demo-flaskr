@@ -44,7 +44,7 @@ A request flows like this: the browser asks for a URL, the matching function in 
 
 ## Set up on your machine
 
-You need **Python 3.10 or newer** and **Git**.
+You need **Python 3.10 or newer**, **Git** and **Claude Code** (install steps: https://code.claude.com/docs/en/setup).
 
 **1. Get the code**
 ```
