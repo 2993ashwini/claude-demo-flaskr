@@ -11,9 +11,12 @@ from .auth import login_required
 from .db import get_db
 from .pagination import paginate
 from .posts import count_posts
+from .posts import delete_post_tags
 from .posts import get_post_row
 from .posts import list_comments
 from .posts import list_posts
+from .posts import parse_tags
+from .posts import set_post_tags
 
 PER_PAGE = 5
 
@@ -22,12 +25,14 @@ bp = Blueprint("blog", __name__)
 
 @bp.route("/")
 def index():
-    """Show one page of posts, most recent first, optionally filtered by ?q=."""
+    """Show one page of posts, most recent first, optionally filtered by ?q= and ?tag=."""
     db = get_db()
     q = request.args.get("q", "").strip()
-    page = paginate(count_posts(db, q), request.args.get("page", 1, type=int), PER_PAGE)
-    posts = list_posts(db, page.per_page, page.offset, q)
-    return render_template("blog/index.html", posts=posts, page=page, q=q)
+    tag = request.args.get("tag", "").strip().lower()
+    total = count_posts(db, q, tag)
+    page = paginate(total, request.args.get("page", 1, type=int), PER_PAGE)
+    posts = list_posts(db, page.per_page, page.offset, q, tag)
+    return render_template("blog/index.html", posts=posts, page=page, q=q, tag=tag)
 
 
 def get_post(id, check_author=True):
@@ -69,7 +74,7 @@ def create():
     if request.method == "POST":
         title = request.form["title"]
         body = request.form["body"]
-        error = None
+        tags, error = parse_tags(request.form.get("tags", ""))
 
         if not title:
             error = "Title is required."
@@ -78,10 +83,11 @@ def create():
             flash(error)
         else:
             db = get_db()
-            db.execute(
+            cursor = db.execute(
                 "INSERT INTO post (title, body, author_id) VALUES (?, ?, ?)",
                 (title, body, g.user["id"]),
             )
+            set_post_tags(db, cursor.lastrowid, tags)
             db.commit()
             return redirect(url_for("blog.index"))
 
@@ -97,7 +103,7 @@ def update(id):
     if request.method == "POST":
         title = request.form["title"]
         body = request.form["body"]
-        error = None
+        tags, error = parse_tags(request.form.get("tags", ""))
 
         if not title:
             error = "Title is required."
@@ -109,10 +115,13 @@ def update(id):
             db.execute(
                 "UPDATE post SET title = ?, body = ? WHERE id = ?", (title, body, id)
             )
+            set_post_tags(db, id, tags)
             db.commit()
             return redirect(url_for("blog.index"))
 
-    return render_template("blog/update.html", post=post)
+    current_tags = get_post_row(get_db(), id)["tags"] or ""
+    tags_text = ", ".join(sorted(current_tags.split(","))) if current_tags else ""
+    return render_template("blog/update.html", post=post, tags_text=tags_text)
 
 
 @bp.route("/<int:id>/delete", methods=("POST",))
@@ -127,6 +136,7 @@ def delete(id):
     db = get_db()
     db.execute("DELETE FROM comment WHERE post_id = ?", (id,))
     db.execute("DELETE FROM post_like WHERE post_id = ?", (id,))
+    delete_post_tags(db, id)
     db.execute("DELETE FROM post WHERE id = ?", (id,))
     db.commit()
     return redirect(url_for("blog.index"))

@@ -4,7 +4,10 @@ from datetime import datetime
 import click
 from flask import current_app
 from flask import g
+from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
+
+from .posts import set_post_tags
 
 
 def get_db():
@@ -37,6 +40,23 @@ def init_db():
 
     with current_app.open_resource("schema.sql") as f:
         db.executescript(f.read().decode("utf8"))
+    migrate_db()
+
+
+def migrate_db():
+    """Add the label tables if they are missing. Keeps all existing data."""
+    db = get_db()
+
+    with current_app.open_resource("tags_schema.sql") as f:
+        db.executescript(f.read().decode("utf8"))
+
+
+@click.command("migrate-db")
+@with_appcontext
+def migrate_db_command():
+    """Add tables that newer code needs, without touching existing data."""
+    migrate_db()
+    click.echo("Migrated the database.")
 
 
 @click.command("init-db")
@@ -107,6 +127,20 @@ def seed_db_command():
             "INSERT OR IGNORE INTO post_like (post_id, user_id) VALUES (?, ?)",
             (post_ids[title], ids[who]),
         )
+    labels = {
+        "Practice plans": ["interviews", "algorithms"],
+        "Why I like hash maps": ["algorithms"],
+        "Big-O in plain words": ["algorithms"],
+        "Two Sum, three ways": ["algorithms", "interviews"],
+        "Sliding window notes": ["algorithms"],
+        "Asking better questions": ["interviews"],
+        "Mock interview notes": ["interviews"],
+        "A bug I fixed today": ["testing"],
+        "Why I write tests": ["testing"],
+        "Small pull requests": ["code review", "testing"],
+    }
+    for title, names in labels.items():
+        set_post_tags(db, post_ids[title], names)
     db.commit()
     click.echo("Added demo users alice / alice123 and bob / bob123.")
 
@@ -120,4 +154,5 @@ def init_app(app):
     """
     app.teardown_appcontext(close_db)
     app.cli.add_command(init_db_command)
+    app.cli.add_command(migrate_db_command)
     app.cli.add_command(seed_db_command)

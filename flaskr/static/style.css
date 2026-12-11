@@ -135,3 +135,5 @@ input[type=submit] {
 
 .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 1em; }
 .comment { margin-bottom: 1em; }
+.tags a { display: inline-block; margin-right: 0.5em; font-size: 0.85em; }
+.tags a::before { content: "#"; }

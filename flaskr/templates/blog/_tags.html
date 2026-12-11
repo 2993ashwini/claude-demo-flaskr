@@ -1,0 +1,6 @@
+{% set names = (post['tags'] or '').split(',') | reject('equalto', '') | sort %}
+{% if names %}
+  <div class="tags">
+    {% for name in names %}<a href="{{ url_for('blog.index', tag=name) }}">{{ name }}</a>{% endfor %}
+  </div>
+{% endif %}

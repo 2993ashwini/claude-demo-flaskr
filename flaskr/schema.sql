@@ -1,6 +1,8 @@
 -- Initialize the database.
 -- Drop any existing data and create empty tables.
 
+DROP TABLE IF EXISTS post_tag;
+DROP TABLE IF EXISTS tag;
 DROP TABLE IF EXISTS post_like;
 DROP TABLE IF EXISTS comment;
 DROP TABLE IF EXISTS post;

@@ -10,8 +10,13 @@
 {% block content %}
   <form method="get" action="{{ url_for('blog.index') }}" class="search">
     <input type="search" name="q" value="{{ q }}" placeholder="Search posts">
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
     <input type="submit" value="Search">
   </form>
+  {% if tag %}
+    <p class="filter">Labelled: {{ tag }}
+      &middot; <a href="{{ url_for('blog.index', q=q or None) }}">Show all posts</a></p>
+  {% endif %}
   {% for post in posts %}
     <article class="post">
       <header>
@@ -24,6 +29,7 @@
         {% endif %}
       </header>
       <p class="body">{{ post['body'] }}</p>
+      {% include 'blog/_tags.html' %}
       <div class="about">
         {{ post['like_count'] }} likes &middot; {{ post['comment_count'] }} comments
         {% if g.user %}
@@ -40,8 +46,8 @@
     <p>No posts found.</p>
   {% endfor %}
   <nav class="pager">
-    {% if page.has_prev %}<a href="{{ url_for('blog.index', page=page.number - 1, q=q or None) }}">Previous</a>{% endif %}
+    {% if page.has_prev %}<a href="{{ url_for('blog.index', page=page.number - 1, q=q or None, tag=tag or None) }}">Previous</a>{% endif %}
     <span>Page {{ page.number }} of {{ page.pages }}</span>
-    {% if page.has_next %}<a href="{{ url_for('blog.index', page=page.number + 1, q=q or None) }}">Next</a>{% endif %}
+    {% if page.has_next %}<a href="{{ url_for('blog.index', page=page.number + 1, q=q or None, tag=tag or None) }}">Next</a>{% endif %}
   </nav>
 {% endblock %}
