@@ -7,18 +7,37 @@ POST_COLUMNS = (
 )
 
 
-def count_posts(db):
-    return db.execute("SELECT COUNT(*) FROM post").fetchone()[0]
+def search_pattern(q):
+    """LIKE pattern for "contains q", with \\, % and _ in q matched literally.
+
+    An empty q gives "%", which matches every post.
+    """
+    escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
 
 
-def list_posts(db, limit, offset):
-    """Posts for one page, newest first, with their comment and like counts."""
+def count_posts(db, q=""):
+    """How many posts match q in their title, body or author name."""
+    return db.execute(
+        "SELECT COUNT(*) FROM post p JOIN user u ON p.author_id = u.id"
+        " WHERE p.title LIKE :pattern ESCAPE '\\'"
+        " OR p.body LIKE :pattern ESCAPE '\\'"
+        " OR u.username LIKE :pattern ESCAPE '\\'",
+        {"pattern": search_pattern(q)},
+    ).fetchone()[0]
+
+
+def list_posts(db, limit, offset, q=""):
+    """Posts matching q for one page, newest first, with their comment and like counts."""
     return db.execute(
         f"SELECT {POST_COLUMNS}"
         " FROM post p JOIN user u ON p.author_id = u.id"
+        " WHERE p.title LIKE :pattern ESCAPE '\\'"
+        " OR p.body LIKE :pattern ESCAPE '\\'"
+        " OR u.username LIKE :pattern ESCAPE '\\'"
         " ORDER BY p.created DESC, p.id DESC"
-        " LIMIT ? OFFSET ?",
-        (limit, offset),
+        " LIMIT :limit OFFSET :offset",
+        {"pattern": search_pattern(q), "limit": limit, "offset": offset},
     ).fetchall()
 
 
